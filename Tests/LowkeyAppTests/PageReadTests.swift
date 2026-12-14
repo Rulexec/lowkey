@@ -64,7 +64,8 @@ import LowkeyCore
         browser.webView(browser.webView, didFailProvisionalNavigation: stale,
                         withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled))
         #expect(browser.pendingDocument)
-        // Nothing listens on port 1: the load fails, and the flag must not stick.
+        // Nothing listens on port 1 (WebKit may block the port and commit `about:blank` instead):
+        // the load fails, and the flag must not stick.
         let deadline = ContinuousClock.now + .seconds(10)
         while browser.pendingDocument && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
@@ -266,8 +267,9 @@ import LowkeyCore
             ("/off#top", .redirectedOffSite, "/page"),
             ("/signin#top", .signInRequired, "/page"),
             ("/file#top", .navigationFailed, "/page"),
-            // Over plain HTTP WebKit asks for no password and shows the 401 page; HTTPS challenges are
-            // covered by `passwordRequestFailsTheNavigationWithoutAPrompt`.
+            // Over plain HTTP older WebKit asks for no password and shows the 401 page; macOS 26 sends a
+            // challenge, which ends the load (checked below). HTTPS challenges are covered by
+            // `passwordRequestFailsTheNavigationWithoutAPrompt`.
             ("/auth", nil, "/auth"),
             ("/next#top", nil, "/next"),
         ]
@@ -275,8 +277,12 @@ import LowkeyCore
             browser.navigate(to: try #require(URL(string: path, relativeTo: page)?.absoluteURL))
             #expect(browser.pendingDocument, "\(path)")
             try await settle(browser)
-            #expect(browser.navigationFailure == failure, "\(path)")
-            #expect(browser.webView.url?.path() == shown, "\(path)")
+            if path == "/auth", browser.navigationFailure == .signInRequired {
+                #expect(browser.webView.url?.path() == "/page", "\(path)")
+            } else {
+                #expect(browser.navigationFailure == failure, "\(path)")
+                #expect(browser.webView.url?.path() == shown, "\(path)")
+            }
             #expect(browser.popups.isEmpty, "\(path)")
             #expect(!browser.navigationRequested, "\(path)")
         }

@@ -109,6 +109,12 @@ private let site = Site(id: UUID(), alias: "NEWS", startURL: "https://news.examp
         request.requested(5, target: target, sameDocument: false)
         request.interrupted()
         #expect(!request.isPending && !request.isGuarded && request.failure == .navigationFailed)
+
+        // A blocked port: WebKit commits `about:blank` for the request itself.
+        request.requested(6, target: target, sameDocument: false)
+        request.started(6)
+        request.committed(6, web: false)
+        #expect(!request.isPending && !request.isGuarded && request.failure == .navigationFailed)
     }
 
     /// A failure ends `read`'s wait, but the load itself stays guarded until WebKit ends it.

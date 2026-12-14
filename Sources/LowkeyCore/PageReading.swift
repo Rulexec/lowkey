@@ -107,6 +107,8 @@ public struct NavigationRequest<ID: Equatable> {
                 return
             }
             guarded = nil
+            // A blocked port or a refused scheme commits `about:blank` for the request itself: no page.
+            if pending != nil, !web { fail(.navigationFailed); return }
             if pending != nil { pending = nil; return }
         }
         // The request's own page after all (an old page's password request failed it), or a later one.

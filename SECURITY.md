@@ -51,7 +51,8 @@ if it is enabled. Include the version, macOS version and a minimal local reprodu
   URL can act on the site like a clicked link, for example sign out. Neither command accepts
   page scripts or selectors; `read` omits form field values. A redirect off the saved origin, a
   sign-in redirect, a password request or a download during `navigate`'s load ends it without
-  opening a window or saving a file. After that load, the page behaves as in any lowkey window.
+  opening a window or saving a file. After that load, the page behaves as in any lowkey window:
+  a sign-in redirect made later by the page's own scripts opens the sign-in window in front.
 - Closing a window retains cookies. Removing a saved site in Settings requests
   deletion of its website-data profile. Uninstalling the application alone does
   not erase configuration, history or WebKit data.
